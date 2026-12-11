@@ -1,0 +1,32 @@
+name: restore-assets
+on:
+  push:
+    paths:
+      - 'assets/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode fonts and icons
+        run: |
+          cat assets/part-* | tr -d '\n' | base64 -d > /tmp/assets.tgz
+          tar xzf /tmp/assets.tgz -C .
+          ls -l fonts icons
+      - name: Fetch pdf.js 4.0.379
+        run: |
+          mkdir -p vendor
+          curl -fsSL https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.min.mjs -o vendor/pdf.min.mjs
+          curl -fsSL https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs -o vendor/pdf.worker.min.mjs
+          ls -l vendor
+      - name: Commit restored files
+        run: |
+          git config user.name "waraqa"
+          git config user.email "actions@users.noreply.github.com"
+          rm -rf assets
+          git add -A
+          git commit -m "Add fonts, icons and pdf.js vendor files" || echo "nothing to commit"
+          git push
