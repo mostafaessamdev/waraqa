@@ -1,10 +1,12 @@
 /* ورقة — عامل الخدمة: العمل بلا إنترنت بعد أول تحميل */
-const CACHE = 'waraqa-v3';
+const CACHE = 'waraqa-v4';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './engine.js', './paper.js',
   './manifest.webmanifest',
   './fonts/naskh-r.woff2', './fonts/naskh-b.woff2',
-  './fonts/sans-r.woff2', './fonts/sans-b.woff2', './fonts/kufi-b.woff2',
+  './fonts/sans-r.woff2', './fonts/sans-r-lat.woff2',
+  './fonts/sans-m.woff2', './fonts/sans-m-lat.woff2',
+  './fonts/sans-b.woff2', './fonts/sans-b-lat.woff2',
   './icons/icon-192.png', './icons/icon-512.png',
   './vendor/pdf.min.mjs', './vendor/pdf.worker.min.mjs'
 ];
