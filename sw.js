@@ -1,7 +1,7 @@
 /* ورقة — عامل الخدمة: العمل بلا إنترنت بعد أول تحميل */
-const CACHE = 'waraqa-v5';
+const CACHE = 'waraqa-v7';
 const ASSETS = [
-  './', './index.html', './styles.css', './app.js', './engine.js', './paper.js',
+  './', './index.html', './styles.css', './app.js', './engine.js', './paper.js', './pdftext.mjs',
   './manifest.webmanifest',
   './fonts/naskh-r.woff2', './fonts/naskh-b.woff2',
   './fonts/sans-r.woff2', './fonts/sans-r-lat.woff2',
