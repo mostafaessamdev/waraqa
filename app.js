@@ -1,6 +1,7 @@
 /* ورقة — منطق التطبيق */
 import { generateExam, validateLicenseKey, parseDoc } from './engine.js';
 import { paperBody, paperStyles } from './paper.js';
+import { extractPdfText } from './pdftext.mjs';
 
 const LS_KEY = 'waraqa.v1';
 
@@ -44,6 +45,7 @@ try {
   if (raw) state = { ...DEFAULTS(), ...JSON.parse(raw) };
 } catch (e) { /* وضع المعاينة بلا تخزين */ }
 
+const deletedPaperIds = new Set();
 function save() {
   try {
     if (state.exam && state.exam.id) savePaper(state.exam);
@@ -57,6 +59,7 @@ function paperTitle(meta) {
   return [meta.subject || 'ورقة', meta.grade || '', meta.date || ''].filter(Boolean).join(' — ');
 }
 function savePaper(exam) {
+  if (!exam || (exam.id && deletedPaperIds.has(exam.id))) return null;
   const p = clone(exam);
   p.totalMarks = (p.questions || []).reduce((a, q) => a + Number(q.marks || 0), 0);
   p.id = p.id || uid();
@@ -847,68 +850,25 @@ function exportCSV() {
 }
 
 /* -------------------------------- PDF -------------------------------- */
-/* بعض ملفات PDF العربية تُستخرج حرفًا حرفًا بترتيب بصري معكوس. */
-function fixGlyphSplit(text) {
-  const PRES = /[\uFE70-\uFEFF]/;
-  const AR = /[\u0621-\u064A\u0671-\u06D3\uFE70-\uFEFF]/;
-  const isGlyph = (t) => /^[\u0621-\u064A\u0671-\u06D3\uFE70-\uFEFF]$/.test(t);
-  return String(text).split('\n').map((line) => {
-    const toks = line.split(/\s+/).filter(Boolean);
-    if (toks.length < 2) return line;
-    const pres = toks.filter((t) => PRES.test(t)).length;
-    const singles = toks.filter(isGlyph).length;
-    if (pres / toks.length > 0.3) {
-      return toks.slice().reverse().map((t) => {
-        if (!AR.test(t)) return t;
-        return Array.from(t).reverse().join('').normalize('NFKC');
-      }).join(' ');
-    }
-    if (singles / toks.length > 0.35) {
-      const rev = toks.slice().reverse();
-      const out = [];
-      let run = [];
-      const flush = () => { if (run.length) { out.push(run.join('').normalize('NFKC')); run = []; } };
-      for (const t of rev) { if (isGlyph(t)) run.push(t); else { flush(); out.push(t); } }
-      flush();
-      return out.join(' ');
-    }
-    return line;
-  }).join('\n');
-}
-
+/* استخراج النص في pdftext.mjs: يعيد ترتيب الحروف من الترتيب البصري إلى ترتيب
+   القراءة، ويحوّل أشكال الحروف المتصلة، ويرفض الملفات التي لا تحمل نصًا سليمًا. */
 async function importPDF(file) {
   try {
-    toast('جاري قراءة الملف...', 4000);
+    toast('جاري قراءة الملف...', 6000);
     const pdfjs = await import('./vendor/pdf.min.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.mjs', import.meta.url).href;
     const buf = await file.arrayBuffer();
-    const doc = await pdfjs.getDocument({ data: buf }).promise;
-    let out = '';
-    for (let p = 1; p <= Math.min(doc.numPages, 40); p++) {
-      const page = await doc.getPage(p);
-      const content = await page.getTextContent();
-      let lastY = null, line = '', prevX = null, prevW = 0, prevH = 10;
-      for (const item of content.items) {
-        const tr = item.transform || [1, 0, 0, 1, 0, 0];
-        const x = tr[4], y = tr[5];
-        const h = Math.abs(tr[3]) || item.height || 10;
-        if (lastY != null && Math.abs(y - lastY) > Math.max(3, h * 0.4)) {
-          out += line.trim() + '\n'; line = ''; prevX = null;
-        }
-        if (prevX != null) {
-          // فاصل أكبر من المعتاد بين الحروف = مسافة بين كلمتين
-          const gap = x - (prevX + prevW);
-          if (gap > h * 0.18) line += ' ';
-        }
-        line += item.str;
-        prevX = x; prevW = item.width || 0; prevH = h; lastY = y;
-      }
-      out += line.trim() + '\n\n';
+    const res = await extractPdfText(pdfjs, new Uint8Array(buf));
+    if (res.problem === 'empty') {
+      toast('لم أجد نصًا في هذا الملف — يبدو صورة ممسوحة. انسخ النص من الملف والصقه في الخانة.', 8000);
+      return;
     }
-    const text = fixGlyphSplit(out).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-    if (text.length < 40) { toast('لم أجد نصًا في هذا الملف (قد يكون صورة)'); return; }
-    state.lesson.text = text;
-    $('#lesson-text').value = text;
+    if (res.problem === 'broken') {
+      toast('نص هذا الملف تالف من أداة التصدير نفسها، ولا يصلح لبناء أسئلة. انسخ النص والصقه بدلًا من الملف.', 9000);
+      return;
+    }
+    state.lesson.text = res.text;
+    $('#lesson-text').value = res.text;
     save(); renderLessonStats();
     toast('تم استيراد النص — راجعه ثم اضغط تحليل');
   } catch (e) {
@@ -1072,9 +1032,17 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.paperAct === 'dup') duplicatePaper(id);
   else if (b.dataset.paperAct === 'del') {
     if (confirm('حذف هذه الورقة؟')) {
+      deletedPaperIds.add(id);
       state.papers = state.papers.filter(p => p.id !== id);
       delete state.scores[id];
-      save(); renderPapers();
+      // الورقة المفتوحة تُغلق مع الحذف، وإلا أعادها الحفظ التالي إلى القائمة
+      if (state.currentPaperId === id) state.currentPaperId = '';
+      if (state.exam && state.exam.id === id) state.exam = null;
+      save();
+      renderPapers();
+      if (state.view === 'questions' || state.view === 'paper') { renderQuestions(); renderPaper(); }
+      else if (state.view === 'dashboard') renderDashboard();
+      toast('حُذفت الورقة');
     }
   }
 });
@@ -1119,4 +1087,4 @@ if (document.fonts && document.fonts.ready) {
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-        }
+                          }
