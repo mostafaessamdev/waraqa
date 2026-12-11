@@ -24,7 +24,7 @@ html,body{margin:0;padding:0}
 body{
   background:var(--paper);
   color:var(--ink);
-  font-family:'Noto Sans Arabic','Waraqa Sans',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+  font-family:'Waraqa Sans',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
   font-size:16px;line-height:1.65;
   -webkit-text-size-adjust:100%;
 }
@@ -47,7 +47,7 @@ a{color:var(--brand)}
   box-shadow:0 1px 0 rgba(0,0,0,.08);
 }
 .brand{display:flex;align-items:center;gap:10px}
-.brand strong{font-family:'Noto Kufi Arabic','Waraqa Kufi',sans-serif;font-size:1.25rem;letter-spacing:0}
+.brand strong{font-family:'Waraqa Kufi',sans-serif;font-size:1.25rem;letter-spacing:0}
 .brand small{display:block;font-size:.72rem;opacity:.82;line-height:1.2}
 .logo{width:34px;height:34px;border-radius:9px;flex:none;display:block}
 
@@ -80,7 +80,7 @@ input,textarea,select{
   border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;margin-top:4px;
 }
 input:focus,textarea:focus,select:focus{outline:2px solid var(--brand-2);outline-offset:1px;border-color:var(--brand-2)}
-textarea{resize:vertical;min-height:120px;line-height:1.9;font-family:'Noto Naskh Arabic','Waraqa Naskh',serif;font-size:1.06rem}
+textarea{resize:vertical;min-height:120px;line-height:1.9;font-family:'Waraqa Naskh',serif;font-size:1.06rem}
 .grid2{display:grid;grid-template-columns:1fr;gap:0 14px}
 @media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
 
