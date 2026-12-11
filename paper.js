@@ -32,7 +32,7 @@ export function paperStyles(fontBase = 'fonts/') {
 .exam-paper{
   --ink:#111;
   direction:rtl;
-  font-family:'Waraqa Naskh','Noto Naskh Arabic',serif;
+  font-family:'Noto Naskh Arabic','Waraqa Naskh',serif;
   color:var(--ink);
   background:#fff;
   width:210mm;
@@ -45,7 +45,7 @@ export function paperStyles(fontBase = 'fonts/') {
 }
 .exam-paper *{box-sizing:border-box}
 .exam-paper .wm{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.exam-paper .wm span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-family:'Waraqa Naskh',serif;font-size:38pt;color:rgba(15,81,50,.075);white-space:nowrap;letter-spacing:3px}
+.exam-paper .wm span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-family:'Noto Naskh Arabic','Waraqa Naskh',serif;font-size:38pt;color:rgba(15,81,50,.075);white-space:nowrap;letter-spacing:3px}
 .exam-paper .sheet{position:relative}
 .exam-paper .head{border:1.4pt solid #111;padding:5mm 6mm 4mm;text-align:center;margin-bottom:0}
 .exam-paper .centre{font-weight:700;font-size:16pt;line-height:1.5;letter-spacing:0}
