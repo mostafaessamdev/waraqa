@@ -122,14 +122,11 @@ node -e "import('./engine.js').then(m=>console.log(m.licenseKeyFor('mostafa-001'
 
 ## حالة النشر على GitHub Pages (11 ديسمبر 2026)
 
-- الرابط الحيّ: https://mostafaessamdev.github.io/waraqa/
-- المستودع: https://github.com/mostafaessamdev/waraqa (عام، GitHub Pages من فرع main / root)
+- الموقع الحيّ: https://mostafaessamdev.github.io/waraqa/
+- المستودع: https://github.com/mostafaessamdev/waraqa — عام، GitHub Pages من `main` / root.
 
-**ما ينقص هذه النسخة المنشورة، وبصراحة:**
+النسخة المنشورة **مطابقة لمحتوى مجلد الموقع بالكامل**: `index.html`, `styles.css`, `app.js`, `engine.js`, `paper.js`, `sw.js`, `manifest.webmanifest`, `fonts/` (خمسة woff2)، `icons/` (أربعة PNG)، و`vendor/` (pdf.js 4.0.379: `pdf.min.mjs` + `pdf.worker.min.mjs`). الخطوط تُخدم من المستودع نفسه، ولا يوجد أي طلب لخطوط خارجية.
 
-1. **الخطوط**: مجلد `fonts/` (خمسة ملفات woff2) لم يُرفع، لأن رفع الملفات الثنائية على GitHub عبر المتصفح كان يفشل (HTTP 400). لذلك هذه النسخة تُحمّل نفس عائلات الخطوط (Noto Naskh / Sans / Kufi Arabic) من Google Fonts عبر وسم `<link>` في `index.html`، وأُضيفت أسماء عائلات جوجل قبل الأسماء المحلية في `styles.css` و`paper.js`. الشكل والطباعة سليمة، لكنها ليست النسخة ذاتية الاستضافة.
-2. **`vendor/` (استيراد PDF)**: ملفا pdf.js لم يُرفعا (305 كيلوبايت و1 ميغابايت — أكبر من أن يُلصقا في محرر GitHub). زر «استيراد PDF» في الموقع الحيّ سيفشل. اللصق النصي يعمل عاديًا.
-3. **`icons/`**: أيقونات PNG غير موجودة، فأيقونة التثبيت (PWA) ناقصة.
-4. **`engine.js`**: 32961 بايت في المستودع مقابل 32957 في النسخة الأصلية (أربعة بايتات، على الأرجح سطر جديد في النهاية). لا تؤثر على العمل.
+**ملاحظة تقنية عن الرفع:** واجهة رفع الملفات على GitHub كانت تُرجع HTTP 400، فرفعتُ الملفات الثنائية عبر دفق base64 مؤقت مع GitHub Actions، ثم حُذف الدفق والـ workflow. المستودع الآن نظيف: لا شيء غير ملفات التطبيق.
 
-**لإكمالها في دقيقتين من جهازك:** افتح https://github.com/mostafaessamdev/waraqa/upload/main ثم اسحب مجلدات `fonts` و`icons` و`vendor` من ملف `waraqa-v1.zip` وأسقطها في الصفحة، ثم Commit. بعدها ستعمل الخطوط المحلية واستيراد PDF والأيقونات، ويمكن حذف وسم Google Fonts من `index.html` إن أردت.
+**للتحديث لاحقًا:** عدّل الملفات مباشرة في GitHub (أو ارفعها بـ git push من جهازك)، وصفحة Pages تُعيد النشر وحدها. لو غيّرت الخطوط، بدّل الملفات في `fonts/` وعدّل مسارات `@font-face` في `styles.css` و`paper.js`.
