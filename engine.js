@@ -110,7 +110,7 @@ export function parseDoc(raw) {
   const sentences = [];
 
   const pushSentence = (a, b) => {
-    while (a < b && /\s/.test(flat[a])) a++;
+    while (a < b && /[\s\-\u2013\u2014\u2022\*\u00B7\u25AA]/.test(flat[a])) a++;
     while (b > a && /\s/.test(flat[b - 1])) b--;
     if (b - a < 8) return;
     const [oa, ob] = toOrig(a, b);
@@ -168,7 +168,7 @@ export function parseDoc(raw) {
 /* -------------------------- استخراج المصطلحات -------------------------- */
 
 const PLACEHOLDER_RE = /(_{2,}|\(\s*\)|\[\s*\])/;
-const JUNK_RE = /(doi|isbn|https?:|www\.|المراجع|المصادر|تصنيف:|بوابة:|ملف:|صفحة \d|اقرأ أيضا|طالع أيضا)/i;
+const JUNK_RE = /(doi|isbn|https?:|www\.|المراجع|المصادر|تصنيف:|بوابة:|ملف:|صفحة \d|اقرأ أيضا|طالع أيضا|نسخة محفوظة|واي مشين|تعديل مصدري|اطلع عليه|تاريخ الوصول)/i;
 
 function termStats(doc) {
   const uni = new Map();
@@ -372,6 +372,14 @@ export function generateExam(rawText, options = {}) {
 
   /* ------------------- 1) إجابة قصيرة ------------------- */
   const cleanSubject = (x) => x.replace(/^[وف]\s+/, '').replace(/^[وف](?=\S)/, '').trim();
+  const BAD_ANSWER_END = /(^|\s)(و|أو|ثم|لكن|حيث|أي|كما|مثل|إلى|من|في|على|عن|بين|مع|حتى|التي|الذي|وهي|وهو)$/;
+  const answerOk = (a) => {
+    const t = String(a || '').trim().replace(/[.،؛:：]+$/, '');
+    if (t.split(/\s+/).length < 2) return false;
+    if (BAD_ANSWER_END.test(t)) return false;
+    if (/[,،]\s*$/.test(a)) return false;
+    return true;
+  };
   const subjOk = (x) => {
     if (!x || x.length < 3) return false;
     if (/[:：،؛«»]/.test(x)) return false;
@@ -399,7 +407,7 @@ export function generateExam(rawText, options = {}) {
     if (m && m[1].split(/\s+/).length <= 7 && subjOk(cleanSubject(m[1]))) {
       const subj = cleanSubject(m[1]);
       const ans = m[2].trim().replace(/[.،؛:：]+$/, '');
-      if (ans.split(/\s+/).length >= 3 && ans.length <= 240) {
+      if (ans.split(/\s+/).length >= 3 && ans.length <= 240 && answerOk(ans)) {
         shortCands.push({ s, stem: `ما المقصود بـ «${subj}»؟`, answer: ans, score: 6 + sentenceQuality(s) });
         continue;
       }
@@ -409,7 +417,7 @@ export function generateExam(rawText, options = {}) {
     if (m && subjOk(cleanSubject(m[1]))) {
       const subj = cleanSubject(m[1]);
       const ans = m[2].trim().replace(/[.،؛]$/, '');
-      shortCands.push({ s, stem: `كيف يُعرَّف «${subj}» في الدرس؟`, answer: ans, score: 7 + sentenceQuality(s) });
+      if (answerOk(ans)) shortCands.push({ s, stem: `كيف يُعرَّف «${subj}» في الدرس؟`, answer: ans, score: 7 + sentenceQuality(s) });
       continue;
     }
     // ينقسم / يتكون من
@@ -417,7 +425,7 @@ export function generateExam(rawText, options = {}) {
     if (m && subjOk(cleanSubject(m[1]))) {
       const subj = cleanSubject(m[1]);
       const ans = m[2].trim().replace(/[.؛]$/, '');
-      if (ans.split(/\s+/).length >= 2) {
+      if (ans.split(/\s+/).length >= 2 && answerOk(ans)) {
         shortCands.push({ s, stem: `اذكر ما ينقسم أو يتكوّن إليه «${subj}».`, answer: ans, score: 7 + sentenceQuality(s) });
         continue;
       }
@@ -427,7 +435,7 @@ export function generateExam(rawText, options = {}) {
     if (m && subjOk(cleanSubject(m[1]))) {
       const subj = cleanSubject(m[1]);
       const ans = m[2].trim().replace(/[.؛]$/, '');
-      if (ans.split(/[،,]/).length >= 2 || ans.split(/\s+/).length >= 3) {
+      if ((ans.split(/[،,]/).length >= 2 || ans.split(/\s+/).length >= 3) && answerOk(ans)) {
         shortCands.push({ s, stem: `اذكر ما ورد في الدرس عن «${subj}».`, answer: ans, score: 6 + sentenceQuality(s) });
         continue;
       }
@@ -437,7 +445,7 @@ export function generateExam(rawText, options = {}) {
     if (m && subjOk(cleanSubject(m[1]))) {
       const subj = cleanSubject(m[1]);
       const ans = (m[2] + ' ' + m[3]).trim().replace(/[.؛]$/, '');
-      shortCands.push({ s, stem: `ما سبب: «${subj}»؟`, answer: ans, score: 6 + sentenceQuality(s) });
+      if (answerOk(ans)) shortCands.push({ s, stem: `ما سبب: «${subj}»؟`, answer: ans, score: 6 + sentenceQuality(s) });
       continue;
     }
   }
@@ -500,19 +508,34 @@ export function generateExam(rawText, options = {}) {
 
   const usedAnswers = new Map();
   const answerFree = (k) => (usedAnswers.get(k) || 0) < 2;
+  const answerFreeOnce = (k) => (usedAnswers.get(k) || 0) < 1;
   const useAnswer = (k) => usedAnswers.set(k, (usedAnswers.get(k) || 0) + 1);
 
   const distractorsFor = (ansTerm, sentenceText, need) => {
     const ansLen = ansTerm.display.length;
     const isBi = ansTerm.isBigram;
     const norm = (x) => x.replace(/\s+/g, ' ');
-    const ansBase = t => t.key.split(' ').map(baseNorm).join(' ');
+    const ansBase = t => t.key.split(' ').map(x => baseNorm(x).replace(/^ال/, '')).join(' ');
     const seenBase = new Set([ansBase(ansTerm)]);
+    const stemNorm = normalizeWord(sentenceText);
+    const lightStem = (x) => String(x).replace(/^ال/, '').replace(/(ات|ون|ين|ان|تان|ة|ه)$/, '');
+    const ansNorm = normalizeWord(ansTerm.display);
+    const ansWords = ansTerm.key.split(' ');
+    const sameConcept = (t) => {
+      const tn = normalizeWord(t.display);
+      if (!tn) return true;
+      if (tn.includes(ansNorm) || ansNorm.includes(tn)) return true;
+      if (lightStem(tn) === lightStem(ansNorm)) return true;
+      const tw = t.key.split(' ');
+      if (ansWords.length > 1 && tw.length > 1 && ansWords.some(w => tw.includes(w))) return true;
+      if (aliases.has(ansTerm.key + '|' + t.key) || aliases.has(ansBase(ansTerm) + '|' + ansBase(t))) return true;
+      return false;
+    };
     const pool = topTerms.filter(t => {
       if (t.key === ansTerm.key) return false;
       if (seenBase.has(ansBase(t))) return false;
-      if (aliases.has(ansTerm.key + '|' + t.key) || aliases.has(ansBase(ansTerm) + '|' + ansBase(t))) return false;
-      if (sentenceText.includes(norm(t.display))) return false;
+      if (sameConcept(t)) return false;
+      if (stemNorm.includes(normalizeWord(t.display))) return false;
       if (t.isBigram !== isBi) return false;
       const lr = t.display.length / ansLen;
       return lr >= 0.6 && lr <= 1.7;
@@ -540,9 +563,10 @@ export function generateExam(rawText, options = {}) {
     if (uniq.length < need) {
       for (const t of topTerms) {
         if (uniq.length >= need) break;
-        if (t.key === ansTerm.key || sentenceText.includes(norm(t.display))) continue;
+        if (t.key === ansTerm.key) continue;
+        if (sameConcept(t)) continue;
+        if (stemNorm.includes(normalizeWord(t.display))) continue;
         if (seenBase.has(ansBase(t))) continue;
-        if (aliases.has(ansTerm.key + '|' + t.key)) continue;
         seenBase.add(ansBase(t));
         uniq.push(t);
       }
@@ -564,7 +588,7 @@ export function generateExam(rawText, options = {}) {
         if (accepted.length >= counts.mcq) break;
         if (accepted.some(a => a.s.index === c.s.index)) continue;
         if (usedSentences.has(c.s.index)) continue;
-        if (!answerFree(c.term.key)) continue;
+        if (!answerFreeOnce(c.term.key)) continue;
         if (strict && near(c)) continue;
         const ds = distractorsFor(c.term, c.s.text, 3);
         if (ds.length < 3) continue;
@@ -642,12 +666,16 @@ export function generateExam(rawText, options = {}) {
         if (cand.split(/\s+/).length >= 6) falseStem = cand;
       }
     } else if (negCount === 0) {
+      const copulaIdx = toks.indexOf('هو') >= 0 ? toks.indexOf('هو') : toks.indexOf('هي');
+      const subjTok = copulaIdx > 0 ? s.tokens[copulaIdx - 1] : null;
+      // «ليس/ليست» لا تصلح مع مثنى أو جمع: الشهادتان ليستا، المسلمون ليسوا
+      const badCopula = subjTok && /(ان|تان|ون|ين|ات)$/.test(subjTok.norm);
       const mDef = s.text.match(/^(.{4,80}?)\s*[:：]\s*(هو|هي)\s+(.+)$/);
-      if (mDef) {
+      if (mDef && !badCopula) {
         falseStem = `${mDef[1].trim()} ${mDef[2] === 'هو' ? 'ليس' : 'ليست'} ${mDef[3]}`;
-      } else if (/\sهو\s/.test(s.text)) {
+      } else if (/\sهو\s/.test(s.text) && !badCopula) {
         falseStem = s.text.replace(/\sهو\s/, ' ليس ');
-      } else if (/\sهي\s/.test(s.text)) {
+      } else if (/\sهي\s/.test(s.text) && !badCopula) {
         falseStem = s.text.replace(/\sهي\s/, ' ليست ');
       } else if (isVerb(toks[0]) && /^[يتأن]/.test(toks[0])) {
         falseStem = 'لا ' + s.text;
@@ -665,10 +693,13 @@ export function generateExam(rawText, options = {}) {
     const want = counts.tf;
     const halfTrue = Math.ceil(want / 2);
     const halfFalse = want - halfTrue;
+    // قاعدة صارمة: الجملة لا تُستخدم في أكثر من نوع واحد
+    const freeT = tfTrue.filter(c => !usedSentences.has(c.s.index));
+    const freeF = tfFalse.filter(c => !usedSentences.has(c.s.index));
     const tfUsed = new Set();
-    const tPick = pickSpread(tfTrue, halfTrue, tfUsed);
+    const tPick = pickSpread(freeT, halfTrue, tfUsed);
     for (const p of tPick) tfUsed.add(p.s.index);
-    const fPick = pickSpread(tfFalse, halfFalse, tfUsed);
+    const fPick = pickSpread(freeF, halfFalse, tfUsed);
     const merged = [];
     const maxLen = Math.max(tPick.length, fPick.length);
     for (let i = 0; i < maxLen; i++) {
@@ -689,6 +720,30 @@ export function generateExam(rawText, options = {}) {
         ? `النص يوفّر ${tfTrue.length} عبارة صحيحة و${tfFalse.length} عبارة يمكن قلبها إلى خطأ بأمان.`
         : ''
     };
+  }
+
+  /* ---- تمريرة أخيرة: ارفض السؤال المكرر (نفس الجملة بصياغتين) ---- */
+  {
+    const wordsOf = (q) => new Set(q.stem.replace(/_{3,}/g, ' ')
+      .split(/[^\u0621-\u064A]+/).filter(w => w.length > 2 && !STOP.has(normalizeWord(w))).map(normalizeWord));
+    const keptSets = [];
+    const kept = [];
+    for (const q of questions) {
+      const w = wordsOf(q);
+      let dup = false;
+      for (const k of keptSets) {
+        if (!w.size || !k.size) continue;
+        let inter = 0;
+        for (const x of w) if (k.has(x)) inter++;
+        const jac = inter / (w.size + k.size - inter);
+        if (jac > 0.7) { dup = true; break; }
+      }
+      if (dup) continue;
+      keptSets.push(w);
+      kept.push(q);
+    }
+    questions.length = 0;
+    questions.push(...kept);
   }
 
   /* ---------------------------- ترتيب ودرجات ---------------------------- */
@@ -745,4 +800,4 @@ export function validateLicenseKey(key) {
   const m = k.match(/^([A-Z0-9]{4})-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
   if (!m) return false;
   return checksum4(m[1] + m[2]) === m[3];
-    }
+}
