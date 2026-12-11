@@ -1,0 +1,27 @@
+name: restore-fonts
+on:
+  push:
+    paths:
+      - 'assets/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode fonts
+        run: |
+          cat assets/part-* | tr -d '\n' | base64 -d > /tmp/fonts.tgz
+          tar xzf /tmp/fonts.tgz -C .
+          rm -f fonts/kufi-b.woff2
+          ls -l fonts
+      - name: Commit
+        run: |
+          git config user.name "waraqa"
+          git config user.email "actions@users.noreply.github.com"
+          rm -rf assets
+          git add -A
+          git commit -m "Update fonts to IBM Plex Sans Arabic set" || echo "nothing to commit"
+          git push
