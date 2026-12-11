@@ -7,17 +7,24 @@ const b64 = (f) => fs.readFileSync(f).toString('base64');
 
 const fonts = {
   'sans-r': b64('fonts/sans-r.woff2'),
+  'sans-r-lat': b64('fonts/sans-r-lat.woff2'),
+  'sans-m': b64('fonts/sans-m.woff2'),
+  'sans-m-lat': b64('fonts/sans-m-lat.woff2'),
   'sans-b': b64('fonts/sans-b.woff2'),
-  'kufi-b': b64('fonts/kufi-b.woff2'),
+  'sans-b-lat': b64('fonts/sans-b-lat.woff2'),
   'naskh-r': b64('fonts/naskh-r.woff2'),
   'naskh-b': b64('fonts/naskh-b.woff2')
 };
-const face = (family, file, weight) =>
-  `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${fonts[file]}) format('woff2');font-weight:${weight};font-display:swap}`;
+const AR = 'U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFF';
+const LAT = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+const face = (family, file, weight, range) =>
+  `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${fonts[file]}) format('woff2');font-weight:${weight};font-display:swap;unicode-range:${range}}`;
 const FONTS_CSS = [
-  face('Waraqa Sans', 'sans-r', 400), face('Waraqa Sans', 'sans-b', 700),
-  face('Waraqa Kufi', 'kufi-b', 700),
-  face('Waraqa Naskh', 'naskh-r', 400), face('Waraqa Naskh', 'naskh-b', 700)
+  face('Waraqa Sans', 'sans-r', 400, AR), face('Waraqa Sans', 'sans-r-lat', 400, LAT),
+  face('Waraqa Sans', 'sans-m', 500, AR), face('Waraqa Sans', 'sans-m-lat', 500, LAT),
+  face('Waraqa Sans', 'sans-b', 700, AR), face('Waraqa Sans', 'sans-b-lat', 700, LAT),
+  face('Waraqa Naskh', 'naskh-r', 400, 'U+0600-06FF,U+FE70-FEFF,U+0000-00FF'),
+  face('Waraqa Naskh', 'naskh-b', 700, 'U+0600-06FF,U+FE70-FEFF,U+0000-00FF')
 ].join('\n');
 
 // CSS: استبدل روابط الخطوط بـ data URIs
