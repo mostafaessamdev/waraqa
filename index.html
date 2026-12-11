@@ -5,159 +5,317 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ورقة — امتحان من درسك في دقيقة</title>
 <meta name="description" content="حوّل نص الدرس إلى ورقة امتحان عربية جاهزة للطباعة مع نموذج إجابة، بدون إنترنت.">
-<meta name="theme-color" content="#0f5132">
+<meta name="theme-color" content="#1e5bd8">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <img class="logo" src="icons/icon-192.png" alt="" width="34" height="34">
-    <div>
-      <strong>ورقة</strong>
-      <small>امتحان من درسك في دقيقة</small>
-    </div>
-  </div>
-  <button class="ghost" data-action="open-pro" id="pro-btn">نسخة Pro</button>
-</header>
+<div class="shell">
 
-<nav class="tabs" id="tabs">
-  <button data-view="lesson" class="active">الدرس</button>
-  <button data-view="settings">الإعدادات</button>
-  <button data-view="questions">الأسئلة</button>
-  <button data-view="paper">الورقة</button>
-  <button data-view="papers">الورقات</button>
-  <button data-view="students">الطلبة</button>
-</nav>
-
-<main id="app">
-  <!-- الدرس -->
-  <section class="view" data-view="lesson">
-    <div class="card">
-      <h1>الصق درسك، واحصل على ورقة امتحان</h1>
-      <p class="muted">درس تجريبي جاهز بالأسفل: اضغط الزر الأخضر لترى ورقة كاملة في ثوانٍ، أو الصق درسك مكانه.</p>
-      <textarea id="lesson-text" rows="9" placeholder="الصق هنا نص الدرس..."></textarea>
-      <button class="primary big" data-action="generate" style="margin-top:12px">اعمل ورقة الامتحان</button>
-      <div class="row wrap gap">
-        <label class="file-btn">استيراد PDF<input type="file" id="pdf-input" accept="application/pdf,.pdf" hidden></label>
-        <button class="ghost" data-action="sample">درس تجريبي آخر</button>
-        <button class="ghost" data-action="clear-lesson">درس جديد (فارغ)</button>
-        <button class="ghost" data-action="analyze">تحليل النص</button>
-      </div>
-      <div id="lesson-stats" class="stats"></div>
-    </div>
-    <div class="card soft" id="privacy-note">
-      <h3>لماذا الأسئلة صادقة؟</h3>
-      <p>الأداة لا تخترع معلومات. تأخذ جملة من درسك، تحذف منها كلمة مفتاحية أو تقلب معناها، وتضع الجملة الأصلية تحت كل سؤال في صفحة الأسئلة حتى تراجعها بنفسك قبل الطباعة.</p>
-    </div>
-  </section>
-
-  <!-- الإعدادات -->
-  <section class="view" data-view="settings" hidden>
-    <div class="card">
-      <h1>بيانات الورقة</h1>
-      <div class="grid2">
-        <label>اسم المركز أو المدرسة<input id="s-centre" placeholder="مركز النور للدروس الخصوصية"></label>
-        <label>اسم المعلم<input id="s-teacher" placeholder="أ. محمد"></label>
-        <label>المادة<input id="s-subject" placeholder="العلوم"></label>
-        <label>الصف<input id="s-grade" placeholder="الصف السادس الابتدائي"></label>
-        <label>عنوان الامتحان<input id="s-title" placeholder="امتحان نصف الفصل"></label>
-        <label>المدة<input id="s-duration" placeholder="45 دقيقة"></label>
-        <label>التاريخ<input id="s-date" placeholder="12 / 12 / 2026"></label>
-        <label>الدرجة النهائية<input id="s-marks" type="number" min="1" max="200" step="0.5"></label>
+  <!-- ============================ الشريط الجانبي ============================ -->
+  <aside class="side">
+    <div class="side-brand">
+      <img src="icons/icon-192.png" alt="" width="34" height="34">
+      <div>
+        <b>ورقة</b>
+        <span>امتحان من درسك في دقيقة</span>
       </div>
     </div>
-    <div class="card">
-      <h1>عدد الأسئلة</h1>
-      <div class="counters" id="counters"></div>
-      <div class="row wrap gap" style="margin-top:14px">
-        <span class="muted">الصعوبة:</span>
-        <div class="segmented" id="difficulty">
-          <button data-diff="easy">سهل</button>
-          <button data-diff="medium">متوسط</button>
-          <button data-diff="hard">متقدم</button>
+
+    <nav class="tabs" id="tabs">
+      <button data-view="dashboard" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+        <span>الرئيسية</span>
+      </button>
+
+      <div class="nav-sec">إنشاء ورقة</div>
+      <button data-view="lesson">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>الدرس</span>
+      </button>
+      <button data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h4"/><path d="M12 12h8"/><circle cx="10" cy="12" r="2"/><path d="M4 18h10"/><path d="M18 18h2"/><circle cx="16" cy="18" r="2"/></svg>
+        <span>البيانات والعدد</span>
+      </button>
+      <button data-view="questions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/><path d="m9 12 2 2 5-5"/><path d="M15 3h6v6"/></svg>
+        <span>الأسئلة</span>
+      </button>
+
+      <div class="nav-sec">الورق والطلبة</div>
+      <button data-view="paper" class="nav-hide-sm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 15h12v6H6z"/></svg>
+        <span>الورقة</span>
+      </button>
+      <button data-view="papers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+        <span>الورقات</span>
+      </button>
+      <button data-view="students">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5"/><path d="M17 5.2a3 3 0 0 1 0 5.6"/><path d="M19 14.6c1.8.7 2.9 2 2.9 3.9"/></svg>
+        <span>الطلبة</span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <button class="pro-card" data-action="open-pro">
+        <b>نسخة Pro — ٢٤٩ جنيهًا</b>
+        <span>ورقات بلا حد، بلا علامة مائية، وتصدير درجات CSV. دفعة واحدة.</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ============================== المحتوى ============================== -->
+  <div class="content">
+    <header class="topbar">
+      <div class="titles">
+        <h1 id="page-title">الرئيسية</h1>
+        <p id="page-sub">كل ورقاتك وطلبتك في مكان واحد</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn ghost sm" id="pro-btn" data-action="open-pro">نسخة Pro</button>
+        <button class="btn primary sm" data-action="go-create">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>ورقة جديدة</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="app">
+
+      <!-- ============================ الرئيسية ============================ -->
+      <section class="view" data-view="dashboard">
+        <div id="dash-top"></div>
+        <div class="kpis" id="dash-kpis"></div>
+        <div id="dash-quick"></div>
+        <div id="dash-body"></div>
+      </section>
+
+      <!-- ============================ الدرس ============================ -->
+      <section class="view" data-view="lesson" hidden>
+        <div class="steps">
+          <span class="step on"><b>١</b> نص الدرس</span>
+          <span class="sep">←</span>
+          <span class="step"><b>٢</b> البيانات والعدد</span>
+          <span class="sep">←</span>
+          <span class="step"><b>٣</b> المراجعة والورقة</span>
         </div>
-        <button class="ghost" data-action="auto-counts">اقتراح تلقائي</button>
-      </div>
-      <div id="capacity" class="stats"></div>
-    </div>
-    <button class="primary big" data-action="generate">ولّد الأسئلة</button>
-  </section>
+        <div class="with-rail">
+          <div class="stack">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>الصق درسك</h2>
+                  <p>الأداة لا تخترع معلومات: تأخذ جملك من درسك وتضعها كما هي تحت كل سؤال.</p>
+                </div>
+              </div>
+              <textarea id="lesson-text" rows="11" placeholder="الصق هنا نص الدرس..."></textarea>
+              <div id="lesson-stats" class="stats"></div>
+              <div class="row wrap gap" style="margin-top:14px">
+                <label class="file-btn">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                  استيراد PDF
+                  <input type="file" id="pdf-input" accept="application/pdf,.pdf" hidden>
+                </label>
+                <button class="btn ghost" data-action="sample">درس تجريبي آخر</button>
+                <button class="btn ghost" data-action="clear-lesson">درس جديد (فارغ)</button>
+                <button class="btn ghost" data-action="analyze">تحليل النص</button>
+              </div>
+            </div>
+            <div class="card flat">
+              <h3 style="font-size:14px;margin-bottom:6px">لماذا الأسئلة صادقة؟</h3>
+              <p class="muted" style="margin:0">كل سؤال يظهر تحته النص الأصلي الذي بُني منه، وتستطيع تعديل نص أي سؤال أو حذفه أو تغيير الدرجة قبل الطباعة. النص يبقى أمامك حتى تحكم عليه بنفسك.</p>
+            </div>
+          </div>
+          <div class="rail">
+            <div class="rail-card">
+              <h3>ملخص الورقة</h3>
+              <div class="js-rail"></div>
+              <button class="btn primary block" data-action="go-settings" style="margin-top:14px">التالي: البيانات والعدد</button>
+            </div>
+          </div>
+        </div>
+        <div class="mob-cta"><button class="btn primary big" data-action="go-settings">التالي: البيانات والعدد</button></div>
+      </section>
 
-  <!-- الأسئلة -->
-  <section class="view" data-view="questions" hidden>
-    <div class="card tight" id="q-head"></div>
-    <div id="q-list"></div>
-    <div class="row gap wrap">
-      <button class="ghost" data-action="add-q">+ سؤال يدوي</button>
-      <button class="ghost" data-action="from-paper">أسئلة من ورقة سابقة</button>
-      <button class="ghost" data-action="regenerate">أسئلة أخرى من نفس الدرس</button>
-      <button class="primary" data-action="goto-paper">معاينة الورقة</button>
-    </div>
-  </section>
+      <!-- ======================== البيانات والعدد ======================== -->
+      <section class="view" data-view="settings" hidden>
+        <div class="steps">
+          <span class="step done"><b>١</b> نص الدرس</span>
+          <span class="sep">←</span>
+          <span class="step on"><b>٢</b> البيانات والعدد</span>
+          <span class="sep">←</span>
+          <span class="step"><b>٣</b> المراجعة والورقة</span>
+        </div>
+        <div class="with-rail">
+          <div class="stack">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>بيانات الورقة</h2>
+                  <p>هذه البيانات تُطبع في ترويسة الورقة أعلى الصفحة.</p>
+                </div>
+              </div>
+              <div class="grid2">
+                <label class="fld">اسم المركز أو المدرسة<input id="s-centre" placeholder="مركز النور للدروس الخصوصية"></label>
+                <label class="fld">اسم المعلم<input id="s-teacher" placeholder="أ. محمد"></label>
+                <label class="fld">المادة<input id="s-subject" placeholder="العلوم"></label>
+                <label class="fld">الصف<input id="s-grade" placeholder="الصف السادس الابتدائي"></label>
+                <label class="fld">عنوان الامتحان<input id="s-title" placeholder="امتحان نصف الفصل"></label>
+                <label class="fld">المدة<input id="s-duration" placeholder="45 دقيقة"></label>
+                <label class="fld">التاريخ<input id="s-date" placeholder="12 / 12 / 2026"></label>
+                <label class="fld">الدرجة النهائية<input id="s-marks" type="number" min="1" max="200" step="0.5"></label>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>عدد الأسئلة</h2>
+                  <p>إن لم يكفِ الدرس للعدد المطلوب، سيقول التطبيق ذلك بدل أن يكرر السؤال.</p>
+                </div>
+              </div>
+              <div class="grid4 counters" id="counters"></div>
+              <div class="row wrap gap" style="margin-top:14px">
+                <span class="muted">الصعوبة:</span>
+                <div class="segmented" id="difficulty">
+                  <button data-diff="easy">سهل</button>
+                  <button data-diff="medium">متوسط</button>
+                  <button data-diff="hard">متقدم</button>
+                </div>
+                <button class="btn ghost sm" data-action="auto-counts">اقتراح تلقائي</button>
+              </div>
+              <div id="capacity" class="stats"></div>
+            </div>
+          </div>
+          <div class="rail">
+            <div class="rail-card">
+              <h3>ملخص الورقة</h3>
+              <div class="js-rail"></div>
+              <button class="btn primary block" data-action="generate" style="margin-top:14px">ولّد الأسئلة</button>
+              <button class="btn ghost block" data-action="go-lesson" style="margin-top:8px">رجوع إلى الدرس</button>
+            </div>
+          </div>
+        </div>
+        <div class="mob-cta">
+          <button class="btn ghost" data-action="go-lesson">رجوع</button>
+          <button class="btn primary big" data-action="generate">ولّد الأسئلة</button>
+        </div>
+      </section>
 
-  <!-- الورقة -->
-  <section class="view" data-view="paper" hidden>
-    <div class="card tight row wrap gap between">
-      <div class="row gap wrap">
-        <button class="primary" data-action="print">طباعة / حفظ PDF</button>
-        <button class="ghost" data-action="toggle-key">إظهار نموذج الإجابة</button>
-        <button class="ghost" data-action="dup-paper">حفظ نسخة</button>
-      </div>
-      <span id="paper-note" class="muted"></span>
-    </div>
-    <div id="paper-host" class="paper-host"></div>
-  </section>
+      <!-- ============================ الأسئلة ============================ -->
+      <section class="view" data-view="questions" hidden>
+        <div class="etabs">
+          <div class="segmented" id="editor-tabs" style="width:100%">
+            <button data-etab="q" class="on" style="flex:1">الأسئلة</button>
+            <button data-etab="p" style="flex:1">معاينة الورقة</button>
+          </div>
+        </div>
+        <div class="editor" id="editor" data-etab="q">
+          <div class="col-questions">
+            <div class="card tight" id="q-head" style="margin-bottom:12px"></div>
+            <div class="qchips" id="q-chips"></div>
+            <div id="q-list"></div>
+            <div class="row wrap gap" style="margin-top:14px">
+              <button class="btn ghost" data-action="add-q">+ سؤال يدوي</button>
+              <button class="btn ghost" data-action="from-paper">أسئلة من ورقة سابقة</button>
+              <button class="btn ghost" data-action="regenerate">أسئلة أخرى من نفس الدرس</button>
+            </div>
+          </div>
+          <div class="col-preview">
+            <div class="preview-head">
+              <span class="t">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 15h12v6H6z"/></svg>
+                <span id="editor-note">معاينة مباشرة</span>
+              </span>
+              <span class="row gap-sm">
+                <button class="btn ghost sm" data-action="goto-paper">عرض كامل</button>
+                <button class="btn primary sm" data-action="print">طباعة</button>
+              </span>
+            </div>
+            <div class="preview-canvas" id="editor-canvas">
+              <div id="editor-paper"></div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-  <!-- الورقات المحفوظة -->
-  <section class="view" data-view="papers" hidden>
-    <div class="card tight">
-      <div class="row wrap between gap">
-        <div><h1 style="margin:0">ورقاتك المحفوظة</h1><p class="muted" style="margin:4px 0 0">كل ورقة تُحفظ تلقائيًا. افتحها، انسخها، أو ادمج ورقتين في واحدة.</p></div>
-        <button class="ghost" data-action="merge">دمج المحددتين</button>
-      </div>
-    </div>
-    <div id="papers-list"></div>
-  </section>
+      <!-- ============================ الورقة ============================ -->
+      <section class="view" data-view="paper" hidden>
+        <div class="card" style="margin-bottom:14px">
+          <div class="row wrap between gap">
+            <div class="row wrap gap">
+              <button class="btn primary" data-action="print">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 15h12v6H6z"/></svg>
+                طباعة / حفظ PDF
+              </button>
+              <button class="btn ghost" data-action="toggle-key">إظهار نموذج الإجابة</button>
+              <button class="btn ghost" data-action="dup-paper">حفظ نسخة</button>
+            </div>
+            <span id="paper-note" class="muted"></span>
+          </div>
+        </div>
+        <div id="paper-host" class="paper-host"></div>
+      </section>
 
-  <!-- الطلبة -->
-  <section class="view" data-view="students" hidden>
-    <div class="card">
-      <h1>الطلبة</h1>
-      <p class="muted">كل شيء محفوظ على جهازك فقط. لا حساب ولا سحابة.</p>
-      <div class="row gap wrap">
-        <input id="student-name" placeholder="اسم الطالب">
-        <button class="primary" data-action="add-student">إضافة طالب</button>
-        <button class="ghost" data-action="export-csv">تصدير CSV</button>
-      </div>
-    </div>
-    <div class="card" id="scores-card"></div>
-    <div class="card" id="students-card"></div>
-  </section>
-</main>
+      <!-- ============================ الورقات ============================ -->
+      <section class="view" data-view="papers" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>ورقاتك المحفوظة</h2>
+              <p class="tiny" style="margin:2px 0 0">كل ورقة تُحفظ تلقائيًا على جهازك. افتحها، انسخها، أو ادمج ورقتين في واحدة.</p>
+            </div>
+            <button class="btn ghost sm" data-action="merge">دمج المحددتين</button>
+          </div>
+          <div id="papers-list"></div>
+        </div>
+      </section>
 
+      <!-- ============================ الطلبة ============================ -->
+      <section class="view" data-view="students" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>الطلبة</h2>
+              <p>كل شيء محفوظ على جهازك فقط. لا حساب ولا سحابة.</p>
+            </div>
+            <button class="btn ghost sm" data-action="export-csv">تصدير CSV</button>
+          </div>
+          <div class="row gap wrap">
+            <input id="student-name" placeholder="اسم الطالب" style="flex:1;min-width:180px;margin:0">
+            <button class="btn primary" data-action="add-student">إضافة طالب</button>
+          </div>
+        </div>
+        <div class="panel" id="scores-card" style="margin-top:16px"></div>
+        <div class="card" id="students-card" style="margin-top:16px"></div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ============================== نافذة Pro ============================== -->
 <div class="modal" id="pro-modal" hidden>
   <div class="modal-box">
     <button class="close" data-action="close-pro">×</button>
     <h2>نسخة Pro — دفعة واحدة</h2>
-    <p style="margin:0 0 8px"><strong>٢٤٩ جنيهًا</strong> مرة واحدة، و<strong>١٤٩ جنيهًا</strong> لأول ٥٠ معلمًا. بلا اشتراك شهري.</p>
+    <div class="price"><b>٢٤٩ جنيهًا</b><span>مرة واحدة · و١٤٩ جنيهًا لأول ٥٠ معلمًا</span></div>
     <ul class="pro-list">
       <li>ورقات بلا حد: كل درس وكل مجموعة</li>
       <li>حفظ الورقات ونسخها ودمج ورقتين</li>
       <li>ورقة بلا علامة مائية + نموذج إجابة</li>
       <li>تصدير سجلات الطلبة CSV</li>
     </ul>
-    <p class="muted">المجاني: ورقة واحدة كاملة تجربها بكل المزايا. مفتاح التفعيل يعمل بدون إنترنت ويُخزَّن على جهازك.</p>
-    <div class="row gap wrap">
-      <input id="license-input" placeholder="XXXX-XXXX-XXXX" dir="ltr" style="text-align:center;letter-spacing:2px">
-      <button class="primary" data-action="activate">تفعيل</button>
+    <p class="muted" style="font-size:13px">المجاني: ورقة واحدة كاملة تجربها بكل المزايا. مفتاح التفعيل يعمل بدون إنترنت ويُخزَّن على جهازك.</p>
+    <div class="row gap wrap" style="margin-top:12px">
+      <input id="license-input" placeholder="XXXX-XXXX-XXXX" dir="ltr" style="text-align:center;letter-spacing:2px;flex:1;min-width:170px;margin:0">
+      <button class="btn primary" data-action="activate">تفعيل</button>
     </div>
-    <p id="license-msg" class="muted"></p>
-    <hr>
+    <p id="license-msg" class="muted" style="margin:8px 0 0;font-size:13px"></p>
     <div class="buy-box">
-      <p><strong>لا يوجد دفع إلكتروني داخل التطبيق.</strong> لطلب مفتاح التفعيل، راسل من أعطاك هذا الملف.</p>
+      <p style="margin:0 0 8px"><strong style="color:var(--ink)">لا يوجد دفع إلكتروني داخل التطبيق.</strong> لطلب مفتاح التفعيل، راسل من أعطاك هذا الملف.</p>
       <div id="contact-actions" class="row gap wrap"></div>
     </div>
   </div>
