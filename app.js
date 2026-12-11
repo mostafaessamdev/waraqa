@@ -3,6 +3,11 @@ import { generateExam, validateLicenseKey, parseDoc } from './engine.js';
 import { paperBody, paperStyles } from './paper.js';
 
 const LS_KEY = 'waraqa.v1';
+
+/* بيانات التواصل لطلب مفتاح التفعيل — يضعها البائع هنا.
+   مثال: { whatsapp: '201234567890', email: 'you@example.com' }
+   اتركها فارغة إن لم ترد إظهار أي رابط تواصل. */
+const CONTACT = { whatsapp: '', email: '' };
 const FREE_MAX = 8;
 
 /* ------------------------------- الحالة ------------------------------- */
@@ -40,7 +45,10 @@ try {
 } catch (e) { /* وضع المعاينة بلا تخزين */ }
 
 function save() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+  try {
+    if (state.exam && state.exam.id) savePaper(state.exam);
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+  } catch (e) {}
 }
 const isPro = () => !!state.license && validateLicenseKey(state.license);
 const canCreate = () => isPro() || (state.genCount || 0) < 1;
@@ -55,6 +63,7 @@ function savePaper(exam) {
   p.createdAt = p.createdAt || new Date().toISOString();
   p.title = paperTitle(p.meta || {});
   p.total = (p.questions || []).reduce((a, q) => a + Number(q.marks || 0), 0);
+  p.date = (p.meta && p.meta.date) || p.date || '';
   const i = state.papers.findIndex(x => x.id === p.id);
   if (i >= 0) state.papers[i] = p; else state.papers.unshift(p);
   state.currentPaperId = p.id;
@@ -234,6 +243,8 @@ function qCard(q, i) {
       <span class="badge">${TYPE_NAME[q.type]}</span>
       <span class="badge mk"><input class="marks" type="number" min="0.5" step="0.5" value="${q.marks}" data-marks> درجة</span>
       <span class="spacer"></span>
+      <button class="ghost" data-act="up" title="حرّك لأعلى" style="padding:5px 9px">↑</button>
+      <button class="ghost" data-act="down" title="حرّك لأسفل" style="padding:5px 9px">↓</button>
       <button class="ghost" data-act="flip" title="اعكس الإجابة" style="padding:5px 10px">عكس</button>
       <button class="danger" data-act="del" style="padding:5px 10px">حذف</button>
     </div>
@@ -271,6 +282,16 @@ function bindQCard(card, exam) {
     exam.questions.forEach((x, j) => { x.number = j + 1; });
     save(); renderQuestions();
   });
+  const move = (dir) => {
+    const j = i + dir;
+    if (j < 0 || j >= exam.questions.length) return;
+    const arr = exam.questions;
+    const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    arr.forEach((x, k) => { x.number = k + 1; });
+    save(); renderQuestions();
+  };
+  $('[data-act="up"]', card).addEventListener('click', () => move(-1));
+  $('[data-act="down"]', card).addEventListener('click', () => move(1));
   $('[data-act="flip"]', card).addEventListener('click', () => {
     if (q.type === 'tf') {
       q.answer = q.answer === 'صواب' ? 'خطأ' : 'صواب';
@@ -362,6 +383,7 @@ function mergePapers(ids) {
   };
   merged.totalMarks = qs.reduce((x, q) => x + Number(q.marks || 0), 0);
   merged.total = merged.totalMarks;
+  merged.date = merged.meta.date || '';
   merged.title = paperTitle(merged.meta) + (a.title === b.title ? ' (مدموجة)' : '');
   state.papers.unshift(merged);
   state.genCount = (state.genCount || 0) + 1;
@@ -463,12 +485,16 @@ function exportCSV() {
     for (const e of state.papers) {
       const v = (state.scores[e.id] || {})[s.id];
       if (v == null) continue;
-      lines.push([s.name, e.title, e.date, v, e.total, Math.round((Number(v) / e.total) * 100) + '%']);
+      lines.push([s.name, e.title, e.date || (e.meta && e.meta.date) || '', v, e.total, Math.round((Number(v) / e.total) * 100) + '%']);
     }
   }
   if (lines.length === 1) { toast('لا توجد درجات لتصديرها'); return; }
-  const csv = '\ufeff' + lines.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const csv = lines.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const body = new TextEncoder().encode(csv);
+  const bytes = new Uint8Array(body.length + 3);
+  bytes[0] = 0xEF; bytes[1] = 0xBB; bytes[2] = 0xBF;  // BOM ليفتح Excel العربي بشكل صحيح
+  bytes.set(body, 3);
+  const blob = new Blob([bytes], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'درجات-ورقة.csv';
@@ -477,6 +503,35 @@ function exportCSV() {
 }
 
 /* -------------------------------- PDF -------------------------------- */
+/* بعض ملفات PDF العربية تُستخرج حرفًا حرفًا بترتيب بصري معكوس. */
+function fixGlyphSplit(text) {
+  const PRES = /[\uFE70-\uFEFF]/;
+  const AR = /[\u0621-\u064A\u0671-\u06D3\uFE70-\uFEFF]/;
+  const isGlyph = (t) => /^[\u0621-\u064A\u0671-\u06D3\uFE70-\uFEFF]$/.test(t);
+  return String(text).split('\n').map((line) => {
+    const toks = line.split(/\s+/).filter(Boolean);
+    if (toks.length < 2) return line;
+    const pres = toks.filter((t) => PRES.test(t)).length;
+    const singles = toks.filter(isGlyph).length;
+    if (pres / toks.length > 0.3) {
+      return toks.slice().reverse().map((t) => {
+        if (!AR.test(t)) return t;
+        return Array.from(t).reverse().join('').normalize('NFKC');
+      }).join(' ');
+    }
+    if (singles / toks.length > 0.35) {
+      const rev = toks.slice().reverse();
+      const out = [];
+      let run = [];
+      const flush = () => { if (run.length) { out.push(run.join('').normalize('NFKC')); run = []; } };
+      for (const t of rev) { if (isGlyph(t)) run.push(t); else { flush(); out.push(t); } }
+      flush();
+      return out.join(' ');
+    }
+    return line;
+  }).join('\n');
+}
+
 async function importPDF(file) {
   try {
     toast('جاري قراءة الملف...', 4000);
@@ -488,16 +543,25 @@ async function importPDF(file) {
     for (let p = 1; p <= Math.min(doc.numPages, 40); p++) {
       const page = await doc.getPage(p);
       const content = await page.getTextContent();
-      let lastY = null, line = '';
+      let lastY = null, line = '', prevX = null, prevW = 0, prevH = 10;
       for (const item of content.items) {
-        const y = item.transform ? item.transform[5] : null;
-        if (lastY != null && y != null && Math.abs(y - lastY) > 4) { out += line.trim() + '\n'; line = ''; }
-        line += item.str + ' ';
-        lastY = y;
+        const tr = item.transform || [1, 0, 0, 1, 0, 0];
+        const x = tr[4], y = tr[5];
+        const h = Math.abs(tr[3]) || item.height || 10;
+        if (lastY != null && Math.abs(y - lastY) > Math.max(3, h * 0.4)) {
+          out += line.trim() + '\n'; line = ''; prevX = null;
+        }
+        if (prevX != null) {
+          // فاصل أكبر من المعتاد بين الحروف = مسافة بين كلمتين
+          const gap = x - (prevX + prevW);
+          if (gap > h * 0.18) line += ' ';
+        }
+        line += item.str;
+        prevX = x; prevW = item.width || 0; prevH = h; lastY = y;
       }
       out += line.trim() + '\n\n';
     }
-    const text = out.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    const text = fixGlyphSplit(out).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
     if (text.length < 40) { toast('لم أجد نصًا في هذا الملف (قد يكون صورة)'); return; }
     state.lesson.text = text;
     $('#lesson-text').value = text;
@@ -510,7 +574,23 @@ async function importPDF(file) {
 }
 
 /* -------------------------------- Pro -------------------------------- */
-function openPro() { $('#pro-modal').hidden = false; $('#license-input').value = state.license || ''; }
+function renderContact() {
+  const host = $('#contact-actions');
+  if (!host) return;
+  const msg = 'أريد مفتاح تفعيل نسخة Pro من تطبيق ورقة';
+  const links = [];
+  if (CONTACT.whatsapp) {
+    links.push(`<a class="ghost" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener"
+      href="https://wa.me/${encodeURIComponent(CONTACT.whatsapp)}?text=${encodeURIComponent(msg)}">اطلب مفتاحًا على واتساب</a>`);
+  }
+  if (CONTACT.email) {
+    links.push(`<a class="ghost" style="text-decoration:none;display:inline-block"
+      href="mailto:${encodeURIComponent(CONTACT.email)}?subject=${encodeURIComponent('طلب مفتاح ورقة Pro')}&body=${encodeURIComponent(msg)}">اطلب مفتاحًا بالبريد</a>`);
+  }
+  host.innerHTML = links.length ? links.join('') : '<span class="muted">اطلب المفتاح ممن أعطاك التطبيق.</span>';
+}
+
+function openPro() { $('#pro-modal').hidden = false; $('#license-input').value = state.license || ''; renderContact(); }
 function closePro() { $('#pro-modal').hidden = true; }
 
 /* ------------------------------ الأحداث ------------------------------ */
@@ -625,7 +705,7 @@ document.addEventListener('input', (e) => {
 
 $('#lesson-text').addEventListener('change', () => { state.lesson.text = $('#lesson-text').value; save(); renderLessonStats(); });
 $('#pdf-input').addEventListener('change', (e) => { if (e.target.files[0]) importPDF(e.target.files[0]); e.target.value = ''; });
-$('#pay-link').addEventListener('click', (e) => { e.preventDefault(); toast('رابط الدفع سيُضاف عند الإطلاق — هذا نموذج'); });
+
 $('#difficulty').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-diff]');
   if (!b) return;
