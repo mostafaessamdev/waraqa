@@ -204,7 +204,6 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8
 
 /* ------------------------------- الخطوات ------------------------------- */
 .steps{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.mob-cta{display:none}
 .dt{unicode-bidi:isolate;direction:ltr;display:inline-block}
 .step{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;color:var(--muted);text-decoration:none}
 .step b{width:20px;height:20px;border-radius:50%;background:#eef1f5;color:var(--muted);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
@@ -328,8 +327,7 @@ textarea#lesson-text{font-family:'Waraqa Naskh',serif;font-size:17px;line-height
   .kpi .v{font-size:22px}
   .grid2,.grid4,.with-rail,.editor{grid-template-columns:minmax(0,1fr)}
   .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .rail,.col-preview{position:static}
-  .rail .btn{display:none}
+  .col-preview{position:static}
   .preview-canvas{max-height:none}
   .etabs{display:flex}
   .editor[data-etab="q"] .col-preview{display:none}
@@ -340,13 +338,18 @@ textarea#lesson-text{font-family:'Waraqa Naskh',serif;font-size:17px;line-height
   textarea#lesson-text{min-height:200px;font-size:16px}
   .steps{gap:6px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
   .step{height:31px;font-size:12px;padding:0 10px;flex:none}
-  .mob-cta{
-    position:fixed;inset-inline:0;bottom:66px;z-index:55;
-    display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
-    background:rgba(255,255,255,.97);border-top:1px solid var(--line);
+  /* بطاقة الملخص تصير شريط الإجراء الوحيد أسفل الشاشة (زر واحد فقط في الصفحة) */
+  .rail{position:fixed;inset-inline:0;top:auto;bottom:62px;z-index:55;margin:0;padding:0;display:block;max-height:none}
+  .rail-card{
+    border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:0 -6px 20px rgba(16,24,40,.08);
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.97);
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   }
-  .mob-cta .btn{flex:1}
+  .rail-card h3,.rail-card .rail-row,.rail-card .rail-total{display:none}
+  .rail .btn{display:flex;width:100%;height:44px;font-size:15px}
+  .rail .btn.ghost{display:none}
+  .view[data-view="lesson"],.view[data-view="settings"]{padding-bottom:152px}
   /* جداول تتحول إلى بطاقات */
   .tbl.resp thead{display:none}
   .tbl.resp tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:11px 14px;border-bottom:1px solid #eef1f5}
